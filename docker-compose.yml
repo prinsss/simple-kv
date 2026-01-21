@@ -1,0 +1,14 @@
+services:
+  simple-kv:
+    image: oven/bun:1-alpine
+    container_name: simple-kv
+    restart: unless-stopped
+    command: bun run main.ts
+    working_dir: /app
+    ports:
+      - 6000:6000
+    env_file:
+      - .env
+    volumes:
+      - ./main.ts:/app/main.ts
+      - ./data:/app/data
