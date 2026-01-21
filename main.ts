@@ -204,7 +204,14 @@ const server = Bun.serve({
         // Check if client wants JSON response
         const acceptHeader = req.headers.get('accept') || '';
         if (acceptHeader.includes('application/json')) {
-          return Response.json({ value });
+          // Try to parse value as JSON
+          let parsedValue: any;
+          try {
+            parsedValue = JSON.parse(value);
+          } catch {
+            parsedValue = value;
+          }
+          return Response.json({ value: parsedValue });
         }
 
         return new Response(value, {
@@ -276,7 +283,7 @@ const server = Bun.serve({
               if (!json || typeof json.value === 'undefined') {
                 return errorResponse('JSON body must contain "value" field', 400);
               }
-              value = String(json.value);
+              value = JSON.stringify(json.value);
             } catch {
               return errorResponse('Invalid JSON in request body', 400);
             }
