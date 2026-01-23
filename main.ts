@@ -10,11 +10,12 @@ interface KVRecord {
   updated_at: number;
 }
 
-const PORT = process.env.PORT || 6000;
+const PORT = Bun.env.PORT || 6000;
 const HOSTNAME = Bun.env.HOSTNAME || '0.0.0.0';
 const MAX_KEY_LENGTH = parseInt(Bun.env.MAX_KEY_LENGTH || '64');
 const MAX_VALUE_LENGTH = parseInt(Bun.env.MAX_VALUE_LENGTH || String(1024 * 1024));
-const DB_PATH = process.env.DB_PATH || './data/kv.db';
+const DB_PATH = Bun.env.DB_PATH || './data/kv.db';
+const CORS_ORIGIN = Bun.env.CORS_ORIGIN || '*';
 
 function loadApiKeys(): Set<string> {
   const envContent = Bun.env.API_KEYS;
@@ -104,8 +105,17 @@ function setValue(db: Database, apiKey: string, key: string, value: string): voi
   );
 }
 
+function getCorsHeaders(): HeadersInit {
+  return {
+    'Access-Control-Allow-Origin': CORS_ORIGIN,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Accept',
+    'Access-Control-Max-Age': '86400',
+  };
+}
+
 function errorResponse(message: string, status: number = 400): Response {
-  return Response.json({ error: message }, { status });
+  return Response.json({ error: message }, { status, headers: getCorsHeaders() });
 }
 
 const MAX_VALUE_LENGTH_HUMAN =
@@ -177,7 +187,7 @@ const server = Bun.serve({
   routes: {
     // Homepage with API documentation
     '/': new Response(HTML_UI, {
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      headers: { 'Content-Type': 'text/html; charset=utf-8', ...getCorsHeaders() },
     }),
 
     // GET value from KV store
@@ -211,11 +221,11 @@ const server = Bun.serve({
           } catch {
             parsedValue = value;
           }
-          return Response.json({ value: parsedValue });
+          return Response.json({ value: parsedValue }, { headers: getCorsHeaders() });
         }
 
         return new Response(value, {
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', ...getCorsHeaders() },
         });
       } catch (error) {
         console.error('Error in /api/get:', error);
@@ -248,7 +258,7 @@ const server = Bun.serve({
         setValue(db, apiKey, decodedKey, decodedValue);
 
         return new Response('OK', {
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', ...getCorsHeaders() },
         });
       } catch (error) {
         console.error('Error in /api/set (GET):', error);
@@ -258,6 +268,9 @@ const server = Bun.serve({
 
     // SET value via POST request
     '/api/:apiKey/set/:key': {
+      OPTIONS: () => {
+        return new Response(null, { status: 204, headers: getCorsHeaders() });
+      },
       POST: async (req) => {
         try {
           const { apiKey, key } = req.params;
@@ -303,7 +316,7 @@ const server = Bun.serve({
           setValue(db, apiKey, decodedKey, value);
 
           return new Response('OK', {
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            headers: { 'Content-Type': 'text/plain; charset=utf-8', ...getCorsHeaders() },
           });
         } catch (error) {
           console.error('Error in /api/set (POST):', error);
@@ -314,6 +327,10 @@ const server = Bun.serve({
   },
 
   fetch(req) {
+    // Handle OPTIONS requests for CORS preflight
+    if (req.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: getCorsHeaders() });
+    }
     return errorResponse('Not found', 404);
   },
 });
