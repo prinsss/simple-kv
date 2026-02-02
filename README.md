@@ -27,13 +27,8 @@ Replace `YOUR_API_KEY` with your actual API key from the `.env` file.
 ### Get a value
 
 ```bash
-# Plain text
 # Output: myvalue
 curl http://localhost:6000/api/YOUR_API_KEY/get/mykey
-
-# JSON
-# Output: {"value":"myvalue"}
-curl -H "Accept: application/json" http://localhost:6000/api/YOUR_API_KEY/get/mykey
 ```
 
 ### Set a value (GET method)
@@ -46,15 +41,8 @@ curl http://localhost:6000/api/YOUR_API_KEY/set/mykey/myvalue
 ### Set a value (POST method)
 
 ```bash
-# Plain text
 # Output: OK
 curl -X POST http://localhost:6000/api/YOUR_API_KEY/set/mykey -d "myvalue"
-
-# JSON
-# Output: OK
-curl -X POST http://localhost:6000/api/YOUR_API_KEY/set/mykey \
-  -H "Content-Type: application/json" \
-  -d '{"value":"myvalue"}'
 ```
 
 ## Configuration

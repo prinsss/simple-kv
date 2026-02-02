@@ -110,7 +110,7 @@ function getCorsHeaders(): HeadersInit {
   return {
     'Access-Control-Allow-Origin': CORS_ORIGIN,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Accept',
+    'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
   };
 }
@@ -147,10 +147,8 @@ const HTML_UI = `<!DOCTYPE html>
   <h3>1. Read Data (GET)</h3>
   <p><b>Endpoint:</b> <tt>/api/{API_KEY}/get/{KEY}</tt></p>
   <p>Retrieve a value from your key-value store.</p>
-  <p><b>Example (plain text):</b></p>
+  <p><b>Example:</b></p>
   <pre>curl http://localhost:${PORT}/api/your-api-key/get/mykey</pre>
-  <p><b>Example (JSON):</b></p>
-  <pre>curl -H "Accept: application/json" http://localhost:${PORT}/api/your-api-key/get/mykey</pre>
   <hr>
   <h3>2. Write Data (GET)</h3>
   <p><b>Endpoint:</b> <tt>/api/{API_KEY}/set/{KEY}/{VALUE}</tt></p>
@@ -162,12 +160,8 @@ const HTML_UI = `<!DOCTYPE html>
   <p><b>Endpoint:</b> <tt>/api/{API_KEY}/set/{KEY}</tt></p>
   <p>Store a value in your key-value store via POST request body.</p>
   <p>Useful for larger values or special characters.</p>
-  <p><b>Example (plain text):</b></p>
+  <p><b>Example:</b></p>
   <pre>curl -X POST http://localhost:${PORT}/api/your-api-key/set/mykey -d "your value here"</pre>
-  <p><b>Example (JSON):</b></p>
-  <pre>curl -X POST http://localhost:${PORT}/api/your-api-key/set/mykey \\
-  -H "Content-Type: application/json" \\
-  -d '{"value":"your value here"}'</pre>
   <hr>
   <p><small>Configure your API keys in the .env file</small></p>
   <p><small>Built with Bun, SQLite, and TypeScript</small></p>
@@ -210,19 +204,6 @@ const server = Bun.serve({
         const value = getValue(db, apiKey, decodedKey);
         if (value === null) {
           return errorResponse('Key not found', 404);
-        }
-
-        // Check if client wants JSON response
-        const acceptHeader = req.headers.get('accept') || '';
-        if (acceptHeader.includes('application/json')) {
-          // Try to parse value as JSON
-          let parsedValue: any;
-          try {
-            parsedValue = JSON.parse(value);
-          } catch {
-            parsedValue = value;
-          }
-          return Response.json({ value: parsedValue }, { headers: getCorsHeaders() });
         }
 
         return new Response(value, {
@@ -287,23 +268,7 @@ const server = Bun.serve({
             return errorResponse(keyValidation.error!, 400);
           }
 
-          // Check if client is sending JSON
-          const contentType = req.headers.get('content-type') || '';
-          let value: string;
-
-          if (contentType.includes('application/json')) {
-            try {
-              const json = await req.json();
-              if (!json || typeof json.value === 'undefined') {
-                return errorResponse('JSON body must contain "value" field', 400);
-              }
-              value = JSON.stringify(json.value);
-            } catch {
-              return errorResponse('Invalid JSON in request body', 400);
-            }
-          } else {
-            value = await req.text();
-          }
+          const value = await req.text();
 
           if (value.length === 0) {
             return errorResponse('Request body cannot be empty', 400);
