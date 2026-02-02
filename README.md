@@ -62,6 +62,8 @@ Each API key has completely isolated storage. Keys and values created with one A
 
 A RFC 8484-compliant DoH endpoint that serves DNS records from the key-value store.
 
+See [update-ipv6-ddns.sh](./update-ipv6-ddns.sh) for an example script that updates the AAAA record of `my-device.privateddns.home.arpa` to the current public IPv6 address.
+
 ### Supported Record Types
 
 `A`, `AAAA`, `CNAME`, and `TXT` records are supported.
