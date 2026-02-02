@@ -1,6 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { mkdirSync } from 'fs';
 import { dirname } from 'path';
+import { handleDnsQuery } from './doh';
 
 interface KVRecord {
   api_key: string;
@@ -322,6 +323,21 @@ const server = Bun.serve({
           console.error('Error in /api/set (POST):', error);
           return errorResponse('Internal server error', 500);
         }
+      },
+    },
+
+    // DoH (DNS over HTTPS) endpoint
+    '/api/:apiKey/dns-query': {
+      OPTIONS: () => {
+        return new Response(null, { status: 204, headers: getCorsHeaders() });
+      },
+      GET: async (req) => {
+        const utils = { db, apiKeys, getValue, getCorsHeaders, errorResponse };
+        return handleDnsQuery(req, 'GET', utils);
+      },
+      POST: async (req) => {
+        const utils = { db, apiKeys, getValue, getCorsHeaders, errorResponse };
+        return handleDnsQuery(req, 'POST', utils);
       },
     },
   },
